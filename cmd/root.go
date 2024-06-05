@@ -16,6 +16,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -34,7 +35,7 @@ var (
   Open Analytics 2020`,
 		PersistentPreRun: func(cmd *cobra.Command, args []string) {
 			Config = client.RDepotConfig{
-				Host:       viper.GetString("host"),
+				Host:       strings.TrimSuffix(viper.GetString("host"), "/"),
 				Token:      viper.GetString("token"),
 				Username:   viper.GetString("username"),
 				Technology: viper.GetString("technology"),
