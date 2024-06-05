@@ -16,6 +16,7 @@ package cmd
 
 import (
 	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"openanalytics.eu/rdepot/cli/client"
@@ -47,7 +48,7 @@ var (
 				return err
 			}
 
-			fmt.Println(fmt.Sprintf("Package %s: %s", filePath, msg))
+			fmt.Printf("Package %s: %s\n", filePath, msg)
 			return nil
 		},
 	}
