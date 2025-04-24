@@ -28,6 +28,7 @@ func init() {
 	packagesSubmitCmd.PersistentFlags().BoolVarP(&replace, "replace", "", true, "replace existing package version")
 	packagesSubmitCmd.PersistentFlags().BoolVarP(&strict, "strict", "", true, "convert warnings into errors")
 	packagesSubmitCmd.PersistentFlags().BoolVarP(&generateManual, "generate-manual", "", true, "generate a manual for the submitted package")
+	packagesSubmitCmd.Flags().StringVarP(&notes, "notes", "m", "", "notes/changes to add to the submission")
 	packagesCmd.AddCommand(packagesSubmitCmd)
 }
 
@@ -37,13 +38,14 @@ var (
 	strict         bool
 	replace        bool
 	generateManual bool
+	notes          string
 
 	packagesSubmitCmd = &cobra.Command{
 		Use:   "submit",
 		Short: "Submit a package",
 		Long:  `Submit a package to RDepot.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			msg, err := client.SubmitPackage(client.DefaultClient(), Config, filePath, repository, replace, generateManual)
+			msg, err := client.SubmitPackage(client.DefaultClient(), Config, filePath, repository, replace, generateManual, notes)
 			if err != nil {
 				return err
 			}

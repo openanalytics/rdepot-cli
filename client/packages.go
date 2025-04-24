@@ -228,7 +228,7 @@ type SubmissionResult struct {
 	MessageCode string `json:"messageCode"`
 }
 
-func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, repository string, replace bool, generateManual bool) (string, error) {
+func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, repository string, replace bool, generateManual bool, notes string) (string, error) {
 	var subres SubmissionResult
 	var msg string
 	var b bytes.Buffer
@@ -256,6 +256,12 @@ func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, reposi
 
 	if err := w.WriteField("repository", repository); err != nil {
 		return msg, err
+	}
+
+	if notes != "" {
+		if err := w.WriteField("changes", notes); err != nil {
+			return msg, err
+		}
 	}
 
 	if err := w.WriteField("replace", strconv.FormatBool(replace)); err != nil {

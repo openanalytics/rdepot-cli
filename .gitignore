@@ -2,3 +2,6 @@
 /cli
 *.swp
 /bin/*
+/*.tar.gz
+/itest/*.tar.gz
+/itest/testpkg
