@@ -29,6 +29,10 @@ func init() {
 	packagesSubmitCmd.PersistentFlags().BoolVarP(&strict, "strict", "", true, "convert warnings into errors")
 	packagesSubmitCmd.PersistentFlags().BoolVarP(&generateManual, "generate-manual", "", true, "generate a manual for the submitted package")
 	packagesSubmitCmd.Flags().StringVarP(&notes, "notes", "m", "", "notes/changes to add to the submission")
+	packagesSubmitCmd.Flags().BoolVarP(&binary, "binary", "b", false, "submit a binary package. Requires --rver, --arch and --dist to be specified. Automatically disables --generate-manual.")
+	packagesSubmitCmd.Flags().StringVarP(&rVersion, "rver", "", "", "R version for the binary package submission")
+	packagesSubmitCmd.Flags().StringVarP(&architecture, "arch", "", "", "architecture for the binary package submission")
+	packagesSubmitCmd.Flags().StringVarP(&distribution, "dist", "", "", "distribution for the binary package submission")
 	packagesCmd.AddCommand(packagesSubmitCmd)
 }
 
@@ -39,13 +43,25 @@ var (
 	replace        bool
 	generateManual bool
 	notes          string
+	binary         bool
+	rVersion       string
+	architecture   string
+	distribution   string
 
 	packagesSubmitCmd = &cobra.Command{
 		Use:   "submit",
 		Short: "Submit a package",
 		Long:  `Submit a package to RDepot.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			msg, err := client.SubmitPackage(client.DefaultClient(), Config, filePath, repository, replace, generateManual, notes)
+
+			if binary {
+				if architecture == "" || distribution == "" || rVersion == "" {
+					return fmt.Errorf("architecture, distribution and R version need to be specified to submit binary packages")
+				}
+				generateManual = false
+			}
+
+			msg, err := client.SubmitPackage(client.DefaultClient(), Config, filePath, repository, replace, generateManual, notes, binary, rVersion, architecture, distribution)
 			if err != nil {
 				return err
 			}

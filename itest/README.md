@@ -24,3 +24,18 @@ go run .. packages submit -f testpkg_*.tar.gz \
     --notes="**Info**: rdepot-cli manual integration test performed at $(date +%s)"
 ```
 
+### Binary
+
+```bash
+rm testpkg_*.tar.gz
+sed -i "s/Version.*/Version: 0.0.$(date +%s)/" testpkg/DESCRIPTION
+R CMD INSTALL --build testpkg
+go run .. packages submit -f testpkg_*.tar.gz \
+    --repo=test \
+    --notes="**Info**: rdepot-cli **binary** manual integration test performed at $(date +%s)" \
+    --binary \
+    --rver="4.4.1" \
+    --arch=x86_64 \
+    --dist=jammy
+```
+

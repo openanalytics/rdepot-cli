@@ -228,13 +228,13 @@ type SubmissionResult struct {
 	MessageCode string `json:"messageCode"`
 }
 
-func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, repository string, replace bool, generateManual bool, notes string) (string, error) {
+func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, repository string, replace bool, generateManual bool, notes string, binary bool, rVersion string, architecture string, distribution string) (string, error) {
 	var subres SubmissionResult
 	var msg string
 	var b bytes.Buffer
 
 	if cfg.Technology != "python" && cfg.Technology != "r" {
-		return msg, fmt.Errorf("invalid technology provided for deleting only Python and R are supported")
+		return msg, fmt.Errorf("invalid technology provided for submission only Python and R are supported")
 	}
 	path, err := technologyToPath(cfg.Technology)
 	if err != nil {
@@ -268,6 +268,21 @@ func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, reposi
 		return msg, err
 	}
 
+	if err := w.WriteField("binary", strconv.FormatBool(binary)); err != nil {
+		return msg, err
+	}
+	if binary {
+		if err := w.WriteField("architecture", architecture); err != nil {
+			return msg, err
+		}
+		if err := w.WriteField("distribution", distribution); err != nil {
+			return msg, err
+		}
+		if err := w.WriteField("rVersion", rVersion); err != nil {
+			return msg, err
+		}
+	}
+
 	if !generateManual { // TODO: remove in future versions
 		if err := w.WriteField("generateManual", strconv.FormatBool(generateManual)); err != nil {
 			return msg, err
@@ -294,7 +309,9 @@ func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, reposi
 	}
 	defer res.Body.Close()
 
-	if res.StatusCode != http.StatusCreated && res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusCreated &&
+		res.StatusCode != http.StatusOK &&
+		res.StatusCode != http.StatusUnprocessableEntity {
 		return msg, fmt.Errorf("bad status: %s", res.Status)
 	}
 
@@ -306,6 +323,11 @@ func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, reposi
 	if err := json.Unmarshal(resBody, &subres); err != nil {
 		return msg, fmt.Errorf("could not unpack response: %s", err)
 	}
+
+	if subres.Status == "ERROR" {
+		return msg, fmt.Errorf("Status %d: %s (%s)", subres.Code, subres.Message, subres.MessageCode)
+	}
+
 	msg = subres.Message
 	return msg, nil
 
