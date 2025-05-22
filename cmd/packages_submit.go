@@ -18,6 +18,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 
 	"openanalytics.eu/rdepot/cli/client"
 )
@@ -25,7 +26,7 @@ import (
 func init() {
 	packagesSubmitCmd.Flags().StringVarP(&repository, "repo", "r", "", "repository to upload to")
 	packagesSubmitCmd.PersistentFlags().StringVarP(&filePath, "file", "f", "", "R package archive to upload")
-	packagesSubmitCmd.PersistentFlags().BoolVarP(&replace, "replace", "", true, "replace existing package version")
+	packagesSubmitCmd.PersistentFlags().BoolVarP(&replace, "replace", "", false, "replace existing package version")
 	packagesSubmitCmd.PersistentFlags().BoolVarP(&strict, "strict", "", true, "convert warnings into errors")
 	packagesSubmitCmd.PersistentFlags().BoolVarP(&generateManual, "generate-manual", "", true, "generate a manual for the submitted package")
 	packagesSubmitCmd.Flags().StringVarP(&notes, "notes", "m", "", "notes/changes to add to the submission")
@@ -33,6 +34,18 @@ func init() {
 	packagesSubmitCmd.Flags().StringVarP(&rVersion, "rver", "", "", "R version for the binary package submission")
 	packagesSubmitCmd.Flags().StringVarP(&architecture, "arch", "", "", "architecture for the binary package submission")
 	packagesSubmitCmd.Flags().StringVarP(&distribution, "dist", "", "", "distribution for the binary package submission")
+
+	viper.BindPFlag("repo", packagesSubmitCmd.Flags().Lookup("repo"))
+	viper.BindPFlag("file", packagesSubmitCmd.PersistentFlags().Lookup("file"))
+	viper.BindPFlag("replace", packagesSubmitCmd.PersistentFlags().Lookup("replace"))
+	viper.BindPFlag("strict", packagesSubmitCmd.PersistentFlags().Lookup("strict"))
+	viper.BindPFlag("generate-manual", packagesSubmitCmd.PersistentFlags().Lookup("generate-manual"))
+	viper.BindPFlag("notes", packagesSubmitCmd.Flags().Lookup("notes"))
+	viper.BindPFlag("binary", packagesSubmitCmd.Flags().Lookup("binary"))
+	viper.BindPFlag("rver", packagesSubmitCmd.Flags().Lookup("rver"))
+	viper.BindPFlag("arch", packagesSubmitCmd.Flags().Lookup("arch"))
+	viper.BindPFlag("dist", packagesSubmitCmd.Flags().Lookup("dist"))
+
 	packagesCmd.AddCommand(packagesSubmitCmd)
 }
 
@@ -54,6 +67,19 @@ var (
 		Long:  `Submit a package to RDepot.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 
+			viper.SetEnvPrefix("RDEPOT_PACKAGES_SUBMIT")
+			viper.AutomaticEnv()
+
+			repository = viper.GetString("repo")
+			filePath = viper.GetString("file")
+			replace = viper.GetBool("replace")
+			generateManual = viper.GetBool("generate-manual")
+			notes = viper.GetString("notes")
+			binary = viper.GetBool("binary")
+			rVersion = viper.GetString("rver")
+			architecture = viper.GetString("arch")
+			distribution = viper.GetString("dist")
+
 			if binary {
 				if architecture == "" || distribution == "" || rVersion == "" {
 					return fmt.Errorf("architecture, distribution and R version need to be specified to submit binary packages")
@@ -61,7 +87,16 @@ var (
 				generateManual = false
 			}
 
-			msg, err := client.SubmitPackage(client.DefaultClient(), Config, filePath, repository, replace, generateManual, notes, binary, rVersion, architecture, distribution)
+			msg, err := client.SubmitPackage(client.DefaultClient(), Config,
+				filePath,
+				repository,
+				replace,
+				generateManual,
+				notes,
+				binary,
+				rVersion,
+				architecture,
+				distribution)
 			if err != nil {
 				return err
 			}
