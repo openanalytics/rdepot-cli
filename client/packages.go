@@ -226,6 +226,7 @@ type SubmissionResult struct {
 	Code        int    `json:"code"`
 	Message     string `json:"message"`
 	MessageCode string `json:"messageCode"`
+	Data        json.RawMessage `json:"data"`
 }
 
 func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, repository string, replace bool, generateManual bool, notes string, binary bool, rVersion string, architecture string, distribution string) (string, error) {
@@ -325,7 +326,23 @@ func SubmitPackage(client *http.Client, cfg RDepotConfig, archive string, reposi
 	}
 
 	if subres.Status == "ERROR" {
-		return msg, fmt.Errorf("Status %d: %s (%s)", subres.Code, subres.Message, subres.MessageCode)
+		var data []string
+		if len(subres.Data) > 0 {
+			_ = json.Unmarshal(subres.Data, &data)
+		}
+
+		errorMessage := fmt.Sprintf(
+			"Status %d: %s (%s)",
+			subres.Code,
+			subres.Message,
+			subres.MessageCode,
+		)
+
+		if len(data) > 0 {
+			errorMessage += ": " + strings.Join(data, "\n")
+		}
+
+		return msg, fmt.Errorf("%s", errorMessage)
 	}
 
 	msg = subres.Message
